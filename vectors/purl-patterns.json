@@ -165,6 +165,23 @@
     {"description": "* does not count as a character", "patterns": ["ab*", "pkg:npm/*ab*"], "warnings": [{"index": 0, "code": "W_PATTERN_SHORT"}, {"index": 1, "code": "W_PATTERN_SHORT"}]},
     {"description": "characters are counted after folding", "patterns": ["pkg:hackage/a--", "pkg:pypi/a--"], "warnings": [{"index": 0, "code": "W_PATTERN_SHORT"}, {"index": 1, "code": "W_PATTERN_SHORT"}]},
     {"description": "a character outside the basic plane is one character", "patterns": ["\ud83d\ude00a"], "warnings": [{"index": 0, "code": "W_PATTERN_SHORT"}]},
-    {"description": "* alone", "patterns": ["*"], "warnings": [{"index": 0, "code": "W_PATTERN_SHORT"}]}
+    {"description": "* alone", "patterns": ["*"], "warnings": [{"index": 0, "code": "W_PATTERN_SHORT"}, {"index": 0, "code": "W_PATTERN_ALL_GO_MODULES"}]},
+    {"description": "a pattern that can match Go modules and starts with *", "patterns": ["*acme*", "pkg:golang/*acme*"], "warnings": [{"index": 0, "code": "W_PATTERN_ALL_GO_MODULES"}, {"index": 1, "code": "W_PATTERN_ALL_GO_MODULES"}]},
+    {"description": "a typed pattern for another type that starts with *", "patterns": ["pkg:npm/*acme*", "pkg:nuget/*Acme*"], "warnings": []}
+  ],
+  "goPrivateGlobs": [
+    {"description": "no patterns", "patterns": [], "globs": []},
+    {"description": "a host with a slash", "patterns": ["pkg:golang/git.acme.example/"], "globs": ["git.acme.example"]},
+    {"description": "an open host", "patterns": ["git.acme"], "globs": ["git.acme*"]},
+    {"description": "letters after the host in both cases", "patterns": ["pkg:golang/git.acme.example/Bill"], "globs": ["git.acme.example/[bB][iI][lL][lL]*"]},
+    {"description": "the proxy's case escape", "patterns": ["pkg:golang/git.acme.example/!bi/"], "globs": ["git.acme.example/[bB][iI]"]},
+    {"description": "the text before the first *", "patterns": ["pkg:golang/git.acme.example/a*/api"], "globs": ["git.acme.example/[aA]*"]},
+    {"description": "a * after a slash", "patterns": ["pkg:golang/git.acme.example/*/api"], "globs": ["git.acme.example"]},
+    {"description": "a pattern that starts with *", "patterns": ["pkg:golang/*acme*"], "globs": ["*"]},
+    {"description": "a pattern that starts with a slash", "patterns": ["/*"], "globs": []},
+    {"description": "an untyped pattern", "patterns": ["acme-"], "globs": ["acme-*"]},
+    {"description": "patterns for other types", "patterns": ["pkg:npm/@acme/", "pkg:maven/com.acme"], "globs": []},
+    {"description": "characters that no module path has", "patterns": ["@acme/", "com.acme:core", "acme tool"], "globs": []},
+    {"description": "the same glob once, in the order of the patterns", "patterns": ["pkg:golang/b.example/", "a.example/", "b.example/"], "globs": ["b.example", "a.example"]}
   ]
 }

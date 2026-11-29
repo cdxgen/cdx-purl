@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test vectors for purl patterns",
   "type": "object",
-  "required": ["version", "matches", "invalid", "warnings"],
+  "required": ["version", "matches", "invalid", "warnings", "goPrivateGlobs"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "type": "string" },
@@ -79,10 +79,25 @@
               "additionalProperties": false,
               "properties": {
                 "index": { "$ref": "#/$defs/index" },
-                "code": { "enum": ["W_PATTERN_SHORT"] }
+                "code": { "enum": ["W_PATTERN_SHORT", "W_PATTERN_ALL_GO_MODULES"] }
               }
             }
           }
+        }
+      }
+    },
+    "goPrivateGlobs": {
+      "description": "The GOPRIVATE globs for the patterns, in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["description", "patterns", "globs"],
+        "additionalProperties": false,
+        "properties": {
+          "description": { "$ref": "#/$defs/description" },
+          "patterns": { "$ref": "#/$defs/patterns" },
+          "globs": { "type": "array", "items": { "type": "string", "minLength": 1 } }
         }
       }
     }

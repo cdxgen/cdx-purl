@@ -156,6 +156,9 @@ function warningCodes(type, parts) {
   if (Array.from(foldParts(type, parts).join("")).length < MIN_PATTERN_LENGTH) {
     codes.push("W_PATTERN_SHORT");
   }
+  if ((type === OTHER_TYPES || type === "golang") && parts[0] === "") {
+    codes.push("W_PATTERN_ALL_GO_MODULES");
+  }
   return codes;
 }
 
@@ -265,6 +268,24 @@ function readIdentifier(identifier) {
   return { type: lowercase(type), namespace, name, registry };
 }
 
+function toGoPrivateGlob(text) {
+  if (text === "") {
+    return "*";
+  }
+  // No Go module path has other characters or starts with a slash.
+  if (!/^[a-z0-9\-._~][a-z0-9\-._~/]*$/.test(text)) {
+    return undefined;
+  }
+
+  const closed = text.endsWith("/");
+  const [host, ...elements] = (closed ? text.slice(0, -1) : text).split("/");
+  // GOPRIVATE is case-sensitive, and only the host is always lowercase.
+  const anyCase = elements.map((element) =>
+    element.replace(/[a-z]/g, (letter) => `[${letter}${letter.toUpperCase()}]`)
+  );
+  return `${[host, ...anyCase].join("/")}${closed ? "" : "*"}`;
+}
+
 /**
  * Compile patterns for package names.
  *
@@ -275,7 +296,7 @@ function readIdentifier(identifier) {
  *
  * @param {string[]} patterns
  * @returns {{ warnings: ReadonlyArray<{ index: number, code: string }> }} Compiled
- *   patterns for `matchesPurlPattern`.
+ *   patterns for `matchesPurlPattern` and `toGoPrivateGlobs`.
  * @throws {Error} PurlError with code `E_PATTERNS_NOT_ARRAY`, or with code
  *   `E_INVALID_PATTERNS` and every problem as `{ index, code }` in `problems`. No
  *   error contains the text of a pattern.
@@ -351,4 +372,20 @@ export function matchesPurlPattern(compiled, identifier) {
 
   const scope = scoped.slice(1, scoped.indexOf("/"));
   return patterns.untyped.get("npm").some((parts) => !parts[0].startsWith("@") && matchesParts(parts, scope));
+}
+
+/**
+ * Convert compiled patterns to globs for Go's `GOPRIVATE`.
+ *
+ * The globs match at least every module that the patterns match, and often
+ * more, because `*` in `GOPRIVATE` stops at `/`. A pattern that starts with `*`
+ * becomes `*`, which makes every module private.
+ *
+ * @param {{ warnings: ReadonlyArray<{ index: number, code: string }> }} compiled
+ * @returns {string[]}
+ * @throws {Error} PurlError with code `E_PATTERNS_NOT_COMPILED`.
+ */
+export function toGoPrivateGlobs(compiled) {
+  const globs = patternsForType(readCompiled(compiled), "golang").map((parts) => toGoPrivateGlob(parts[0]));
+  return [...new Set(globs)].filter((glob) => glob !== undefined);
 }

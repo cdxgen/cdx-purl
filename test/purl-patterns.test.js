@@ -4,7 +4,14 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import { inspect } from "node:util";
 
-import { TypedPurlBuilders, build, compilePurlPatterns, matchesPurlPattern, parse } from "../index.js";
+import {
+  TypedPurlBuilders,
+  build,
+  compilePurlPatterns,
+  matchesPurlPattern,
+  parse,
+  toGoPrivateGlobs
+} from "../index.js";
 
 const TIME_BUDGET_MS = 1000;
 
@@ -57,6 +64,12 @@ for (const { description, patterns, problems } of VECTORS.invalid) {
 for (const { description, patterns, warnings } of VECTORS.warnings) {
   test(`warning vector: ${description}`, () => {
     assert.deepEqual(compilePurlPatterns(patterns).warnings, warnings);
+  });
+}
+
+for (const { description, patterns, globs } of VECTORS.goPrivateGlobs) {
+  test(`GOPRIVATE vector: ${description}`, () => {
+    assert.deepEqual(toGoPrivateGlobs(compilePurlPatterns(patterns)), globs);
   });
 }
 
@@ -139,6 +152,72 @@ test("folding never loses a match", () => {
   }
 });
 
+// Go's MatchPrefixPatterns, for globs with only literals, `*` and sets such as [bB].
+function goMatches(globs, modulePath) {
+  return globs.some((glob) => {
+    const trimmed = glob.replace(/\/$/, "");
+    if (trimmed === "") {
+      return false;
+    }
+    const elements = modulePath.split("/");
+    const wanted = trimmed.split("/").length;
+    const source = trimmed.replace(/[.]/g, "\\.").replaceAll("*", "[^/]*");
+    return elements.length >= wanted && new RegExp(`^${source}$`).test(elements.slice(0, wanted).join("/"));
+  });
+}
+
+test("goMatches answers as Go does", () => {
+  // The answers are from MatchPrefixPatterns in golang.org/x/mod v0.43.0, run with Go 1.25.14.
+  for (const [globs, modulePath, expected] of [
+    ["git.acme.example", "git.acme.example", true],
+    ["git.acme.example", "git.acme.example/team/app", true],
+    ["git.acme.example", "git.acme.example.org/app", false],
+    ["git.acme.example/", "git.acme.example/app", true],
+    ["git.acme*", "git.acme.example/app", true],
+    ["git.acme*", "github.com/git.acme", false],
+    ["git.acme.example/[bB][iI]", "git.acme.example/Bi/app", true],
+    ["git.acme.example/[bB][iI]", "git.acme.example/Billing", false],
+    ["git.acme.example/[bB][iI]*", "git.acme.example/BILLING/v2", true],
+    ["git.acme.example/[bB][iI]*", "git.acme.example", false],
+    ["git.acme.example/[aA]*", "git.acme.example/team/app", false],
+    ["acme*/[aA]", "acme.example/a/b", true],
+    ["acme*/[aA]", "acme.example/team/a", false],
+    ["gitXacme.example", "git.acme.example", false],
+    ["git.acme.example", "gitXacme.example", false],
+    ["*", "git.acme.example/app", true],
+    ["a.example,b.example", "b.example/app", true],
+    ["", "git.acme.example/app", false]
+  ]) {
+    assert.equal(goMatches(globs.split(","), modulePath), expected, `${globs} against ${modulePath}`);
+  }
+});
+
+test("the GOPRIVATE globs match every Go module that the patterns match", () => {
+  const rng = createRng(1813);
+  const hosts = ["git.acme.example", "github.com", "go.acme.io", "acme.dev"];
+  const words = ["Billing", "billing", "team", "Team", "acme", "v2", "a-b", "x"];
+  const randomPath = () => [rng.pick(hosts), ...Array.from({ length: rng.int(4) }, () => rng.pick(words))].join("/");
+  let matched = 0;
+  for (let i = 0; i < 20_000; i++) {
+    let pattern = randomPath();
+    pattern = rng.int(2) === 0 ? pattern : pattern.slice(0, 1 + rng.int(pattern.length));
+    if (rng.int(3) === 0) {
+      const at = rng.int(pattern.length + 1);
+      pattern = `${pattern.slice(0, at)}*${pattern.slice(at + rng.int(4))}`;
+    }
+    pattern = rng.int(5) === 0 ? pattern.replace(/[A-Z]/g, (letter) => `!${letter.toLowerCase()}`) : pattern;
+    const modulePath = randomPath();
+    const compiled = compilePurlPatterns([rng.int(2) === 0 ? pattern : `pkg:golang/${pattern}`]);
+    if (!matchesPurlPattern(compiled, { type: "golang", name: modulePath })) {
+      continue;
+    }
+    matched++;
+    const globs = toGoPrivateGlobs(compiled);
+    assert.ok(goMatches(globs, modulePath), `${pattern} gives ${globs}, which misses ${modulePath}`);
+  }
+  assert.ok(matched > 1000, `only ${matched} matches`);
+});
+
 test("errors do not show the text of a pattern", () => {
   for (const pattern of [
     " secret-",
@@ -175,10 +254,11 @@ test("only an array can be compiled, and a hole in it is a problem", () => {
   assert.deepEqual(compileError(withHole).problems, [{ index: 1, code: "E_PATTERN_NOT_STRING" }]);
 });
 
-test("only compiled patterns can be matched", () => {
+test("only compiled patterns can be matched or converted", () => {
   const identifier = { type: "npm", name: "acme-billing" };
   for (const patterns of [undefined, null, "acme-", ["acme-"], { warnings: [] }]) {
     assert.throws(() => matchesPurlPattern(patterns, identifier), { code: "E_PATTERNS_NOT_COMPILED" });
+    assert.throws(() => toGoPrivateGlobs(patterns), { code: "E_PATTERNS_NOT_COMPILED" });
   }
 });
 
