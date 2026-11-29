@@ -73,7 +73,7 @@ console.log(parsed, canonical, npmPurl, mvn, !!TypedPurls.swift);
 - `TypedPurls` generated typed classes keyed by type
 - `getTypedPurlBuilder(type)` and `getTypedPurlClass(type)` lookup helpers
 - `compilePurlPatterns(patterns)` compile patterns for package names
-- `matchesPurlPattern(compiled, { type, namespace, name })` check a package name against compiled patterns
+- `matchesPurlPattern(compiled, { type, namespace, name, registry })` check a package name against compiled patterns
 
 Runtime note: `index.js` imports generated `TYPE_RULES_SOURCE` from `generated/type-rules.js`; it does not read `specification/types` JSON files at execution time.
 
@@ -96,6 +96,8 @@ A pattern that starts with `pkg:` and a type applies to that type only. Other pa
 A pattern without `*` is a prefix: `acme-` matches `acme-billing`. A pattern with `*` has to match the whole name. `*` matches any characters and can cross `/`. There are no other wildcards.
 
 Case is always ignored. Some types ignore more: for example, `-`, `_` and `.` are the same in PyPI names, and `-` and `_` are the same in Cargo names. For hackage a separator at the end of a pattern does not keep longer names out: `acme-` also matches `acmecorp`. For npm, an untyped pattern without a leading `@` is also compared with the scope: `acme` matches `@acme/billing`.
+
+The optional `registry` is only used for `docker` and `oci`. It is either the registry or the whole repository, as in the `repository_url` of an `oci` purl.
 
 `compilePurlPatterns` throws `E_INVALID_PATTERNS` if any pattern is invalid, and the error's `problems` lists every problem as `{ index, code }`. The `warnings` of the compiled patterns have the same form. `W_PATTERN_SHORT` means that a pattern has fewer than three characters besides `*`. Neither errors nor printed compiled patterns show the text of a pattern.
 

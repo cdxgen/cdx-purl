@@ -193,7 +193,8 @@ test("an identifier needs a type and a name, and its other fields are strings", 
     { type: "npm" },
     { type: "npm", name: "" },
     { type: "npm", name: ["acme-billing"] },
-    { type: "npm", namespace: 1, name: "acme-billing" }
+    { type: "npm", namespace: 1, name: "acme-billing" },
+    { type: "oci", name: "billing", registry: {} }
   ]) {
     assert.throws(() => matchesPurlPattern(compiled, identifier), { code: "E_INVALID_IDENTIFIER" });
   }

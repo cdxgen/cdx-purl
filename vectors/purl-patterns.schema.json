@@ -98,7 +98,11 @@
       "properties": {
         "type": { "type": "string", "minLength": 1 },
         "namespace": { "type": "string" },
-        "name": { "type": "string", "minLength": 1 }
+        "name": { "type": "string", "minLength": 1 },
+        "registry": {
+          "description": "The registry, or the whole repository as in an oci purl's repository_url.",
+          "type": "string"
+        }
       }
     }
   }

@@ -1,6 +1,8 @@
 import { TYPE_RULES_SOURCE } from "./generated/type-rules.js";
 
 const MIN_PATTERN_LENGTH = 3;
+const DOCKER_HUB_HOSTS = ["docker.io", "index.docker.io", "registry-1.docker.io", "hub.docker.com"];
+const DOCKER_OFFICIAL_PREFIX = "library/";
 const SPACE = 0x20;
 const DELETE = 0x7f;
 const NO_BREAK_SPACE = 0xa0;
@@ -190,9 +192,58 @@ function matchesParts(parts, name) {
   return name.length - last.length >= position && name.endsWith(last);
 }
 
-function canonicalNames({ type, namespace, name }) {
+// The same rule as splitDockerDomain in github.com/distribution/reference.
+function startsWithRegistry(repository) {
+  const slash = repository.indexOf("/");
+  const first = repository.slice(0, slash);
+  return (
+    slash > 0 && (first === "localhost" || first.includes(".") || first.includes(":") || first !== first.toLowerCase())
+  );
+}
+
+function splitRegistry(repository) {
+  const slash = repository.indexOf("/");
+  return { registry: repository.slice(0, slash), image: repository.slice(slash + 1) };
+}
+
+function imageSpellings({ registry, image }) {
+  if (!DOCKER_HUB_HOSTS.includes(registry)) {
+    return [image, `${registry}/${image}`];
+  }
+
+  const short = image.startsWith(DOCKER_OFFICIAL_PREFIX) ? image.slice(DOCKER_OFFICIAL_PREFIX.length) : image;
+  const spellings = short.includes("/") ? [image] : [short, `${DOCKER_OFFICIAL_PREFIX}${short}`];
+  return spellings.flatMap((spelling) => [spelling, ...DOCKER_HUB_HOSTS.map((host) => `${host}/${spelling}`)]);
+}
+
+function withDefaultRegistry(location) {
+  const isOnDockerHub = location.includes("/") && !startsWithRegistry(location);
+  return isOnDockerHub ? `${DOCKER_HUB_HOSTS[0]}/${location}` : location;
+}
+
+function imageNames(path, name, registry) {
+  const schemeEnd = registry.indexOf("://");
+  const written = (schemeEnd < 0 ? registry : registry.slice(schemeEnd + 3)).split("/").filter(Boolean).join("/");
+  const location = withDefaultRegistry(written);
+  const repositories = startsWithRegistry(path) ? [splitRegistry(path)] : [];
+  if (location !== "") {
+    repositories.push(splitRegistry(`${location}/${path}`));
+  }
+  if (lowercase(location).endsWith(lowercase(`/${name}`))) {
+    repositories.push(splitRegistry(location));
+  }
+  if (repositories.length === 0) {
+    repositories.push({ registry: DOCKER_HUB_HOSTS[0], image: path });
+  }
+  return [path, ...repositories.flatMap(imageSpellings)];
+}
+
+function canonicalNames({ type, namespace, name, registry }) {
   const prefix = namespace.split("/").filter(Boolean).join("/");
   const path = prefix === "" ? name : `${prefix}/${name}`;
+  if (type === "docker" || type === "oci") {
+    return imageNames(path, name, registry).map((image) => foldText(type, image));
+  }
   if (type === "pypi") {
     return [foldText(type, dropPypiExtras([path])[0])];
   }
@@ -204,13 +255,14 @@ function canonicalNames({ type, namespace, name }) {
 function readIdentifier(identifier) {
   const { type, name } = identifier ?? {};
   const namespace = identifier?.namespace ?? "";
-  if (![type, namespace, name].every((value) => typeof value === "string") || type === "" || name === "") {
+  const registry = identifier?.registry ?? "";
+  if (![type, namespace, name, registry].every((value) => typeof value === "string") || type === "" || name === "") {
     throw createPatternError(
       "E_INVALID_IDENTIFIER",
-      "An identifier needs a type and a name, and its namespace must be a string when it is set"
+      "An identifier needs a type and a name, and its namespace and registry must be strings when they are set"
     );
   }
-  return { type: lowercase(type), namespace, name };
+  return { type: lowercase(type), namespace, name, registry };
 }
 
 /**
@@ -279,7 +331,9 @@ export function compilePurlPatterns(patterns) {
  * without a leading `@` is also compared with the scope.
  *
  * @param {{ warnings: ReadonlyArray<{ index: number, code: string }> }} compiled
- * @param {{ type: string, namespace?: string | null, name: string }} identifier
+ * @param {{ type: string, namespace?: string | null, name: string, registry?: string | null }} identifier
+ *   `registry` is only used for `docker` and `oci`. It is the registry, or the
+ *   whole repository as in the `repository_url` of an `oci` purl.
  * @returns {boolean}
  * @throws {Error} PurlError with code `E_PATTERNS_NOT_COMPILED` or `E_INVALID_IDENTIFIER`.
  */
