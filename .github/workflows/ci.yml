@@ -68,7 +68,7 @@ jobs:
           pnpm test:typed
           pnpm test:typed:all
           pnpm test:mutation
-          pnpm test -- test/strict-encoding-edge-cases.test.js test/adversarial-type-policy.test.js
+          pnpm test -- test/strict-encoding-edge-cases.test.js test/adversarial-type-policy.test.js test/purl-patterns.test.js
 
       - name: Run deterministic fuzz suites
         env:

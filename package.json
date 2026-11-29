@@ -17,11 +17,16 @@
   },
   "main": "index.js",
   "exports": {
-    ".": "./index.js"
+    ".": "./index.js",
+    "./vectors/purl-patterns.json": "./vectors/purl-patterns.json",
+    "./vectors/purl-patterns.schema.json": "./vectors/purl-patterns.schema.json"
   },
   "files": [
     "index.js",
+    "patterns.js",
     "generated/type-rules.js",
+    "vectors/purl-patterns.json",
+    "vectors/purl-patterns.schema.json",
     "README.md",
     "LICENSE"
   ],
