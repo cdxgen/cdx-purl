@@ -72,10 +72,41 @@ console.log(parsed, canonical, npmPurl, mvn, !!TypedPurls.swift);
 - `TypedPurlBuilders` generated builder classes keyed by type
 - `TypedPurls` generated typed classes keyed by type
 - `getTypedPurlBuilder(type)` and `getTypedPurlClass(type)` lookup helpers
+- `compilePurlPatterns(patterns)` compile patterns for package names
+- `matchesPurlPattern(compiled, { type, namespace, name, registry })` check a package name against compiled patterns
+- `toGoPrivateGlobs(compiled)` convert compiled patterns to globs for Go's `GOPRIVATE`
 
 Runtime note: `index.js` imports generated `TYPE_RULES_SOURCE` from `generated/type-rules.js`; it does not read `specification/types` JSON files at execution time.
 
 All named typed exports (for example `NpmPurlBuilder`, `RpmPurl`, `VscodeExtensionPurlBuilder`) are concrete generated classes, not placeholders.
+
+## Matching package names
+
+```js
+import { compilePurlPatterns, matchesPurlPattern, toGoPrivateGlobs } from "@cdxgen/cdx-purl";
+
+const patterns = compilePurlPatterns(["@acme/", "pkg:nuget/Acme.", "pkg:golang/git.acme.example/"]);
+
+matchesPurlPattern(patterns, { type: "npm", namespace: "@acme", name: "billing" }); // true
+matchesPurlPattern(patterns, { type: "nuget", name: "acme.billing" }); // true
+matchesPurlPattern(patterns, { type: "npm", name: "left-pad" }); // false
+
+toGoPrivateGlobs(patterns); // ["git.acme.example"]
+```
+
+A pattern that starts with `pkg:` and a type applies to that type only. Other patterns apply to every type.
+
+A pattern without `*` is a prefix: `acme-` matches `acme-billing`. A pattern with `*` has to match the whole name. `*` matches any characters and can cross `/`. There are no other wildcards.
+
+Case is always ignored. Some types ignore more: for example, `-`, `_` and `.` are the same in PyPI names, and `-` and `_` are the same in Cargo names. For hackage a separator at the end of a pattern does not keep longer names out: `acme-` also matches `acmecorp`. For npm, an untyped pattern without a leading `@` is also compared with the scope: `acme` matches `@acme/billing`.
+
+The optional `registry` is only used for `docker` and `oci`. It is either the registry or the whole repository, as in the `repository_url` of an `oci` purl. When `registry` is empty or not set, the `repository_url` qualifier of the identifier is used instead. A purl from `parse` can be passed as it is.
+
+To find a word inside a package name, use a typed pattern such as `pkg:npm/*acme*`. An untyped pattern that starts with `*` also applies to Go. `toGoPrivateGlobs` turns it into `*`, which makes every Go module private.
+
+`compilePurlPatterns` throws `E_INVALID_PATTERNS` if any pattern is invalid, and the error's `problems` lists every problem as `{ index, code }`. The `warnings` of the compiled patterns have the same form. `W_PATTERN_SHORT` means that a pattern has fewer than three characters besides `*`, and `W_PATTERN_ALL_GO_MODULES` that it makes every Go module private. Neither errors nor printed compiled patterns show the text of a pattern.
+
+`vectors/purl-patterns.json` has the test vectors for the matcher. Other implementations can run the same cases from `@cdxgen/cdx-purl/vectors/purl-patterns.json`.
 
 ## Validation behavior (strict by design)
 

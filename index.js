@@ -1,5 +1,7 @@
 import { TYPE_RULES_SOURCE } from "./generated/type-rules.js";
 
+export { compilePurlPatterns, matchesPurlPattern, toGoPrivateGlobs } from "./patterns.js";
+
 const HEX_RE = /^[0-9A-Fa-f]{2}$/;
 const TYPE_RE = /^[A-Za-z][A-Za-z0-9.-]*$/;
 const QUALIFIER_KEY_RE = /^[A-Za-z][A-Za-z0-9._-]*$/;

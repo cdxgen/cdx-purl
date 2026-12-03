@@ -1,0 +1,2 @@
+# The vectors are meant to be pinned by digest, so their bytes must be the same on every platform.
+vectors/*.json text eol=lf
