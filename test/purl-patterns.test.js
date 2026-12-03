@@ -275,11 +275,19 @@ test("an identifier needs a type and a name, and its other fields are strings", 
     { type: "npm", name: "" },
     { type: "npm", name: ["acme-billing"] },
     { type: "npm", namespace: 1, name: "acme-billing" },
-    { type: "oci", name: "billing", registry: {} }
+    { type: "oci", name: "billing", registry: {} },
+    { type: "oci", name: "billing", qualifiers: { repository_url: 5 } }
   ]) {
     assert.throws(() => matchesPurlPattern(compiled, identifier), { code: "E_INVALID_IDENTIFIER" });
   }
   assert.equal(matchesPurlPattern(compiled, parse("pkg:npm/acme-billing@1.0.0")), true);
+});
+
+test("a parsed oci purl is matched in the repository of its repository_url qualifier", () => {
+  const compiled = compilePurlPatterns(["pkg:oci/registry.acme.example/"]);
+  const purl = "pkg:oci/billing@sha256:244fd47e07d10?repository_url=registry.acme.example%2Fteam%2Fbilling";
+
+  assert.equal(matchesPurlPattern(compiled, parse(purl)), true);
 });
 
 test("many * against a long name are matched in linear time", () => {

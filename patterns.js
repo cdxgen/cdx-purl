@@ -262,14 +262,19 @@ function canonicalNames({ type, namespace, name, registry }) {
   return type === "npm" && prefix !== "" && !folded.startsWith("@") ? [folded, `@${folded}`] : [folded];
 }
 
+function readRegistry(identifier) {
+  const registry = identifier?.registry ?? "";
+  return registry === "" ? (identifier?.qualifiers?.repository_url ?? "") : registry;
+}
+
 function readIdentifier(identifier) {
   const { type, name } = identifier ?? {};
   const namespace = identifier?.namespace ?? "";
-  const registry = identifier?.registry ?? "";
+  const registry = readRegistry(identifier);
   if (![type, namespace, name, registry].every((value) => typeof value === "string") || type === "" || name === "") {
     throw createPatternError(
       "E_INVALID_IDENTIFIER",
-      "An identifier needs a type and a name, and its namespace and registry must be strings when they are set"
+      "An identifier needs a type and a name. Its namespace, registry and repository_url must be strings if set"
     );
   }
   return { type: lowercase(type), namespace, name, registry };
@@ -359,9 +364,17 @@ export function compilePurlPatterns(patterns) {
  * without a leading `@` is also compared with the scope.
  *
  * @param {{ warnings: ReadonlyArray<{ index: number, code: string }> }} compiled
- * @param {{ type: string, namespace?: string | null, name: string, registry?: string | null }} identifier
+ * @param {{
+ *   type: string,
+ *   namespace?: string | null,
+ *   name: string,
+ *   registry?: string | null,
+ *   qualifiers?: Record<string, string> | null
+ * }} identifier
  *   `registry` is only used for `docker` and `oci`. It is the registry, or the
- *   whole repository as in the `repository_url` of an `oci` purl.
+ *   whole repository as in the `repository_url` of an `oci` purl. When it is
+ *   empty or not set, the `repository_url` qualifier is used instead. A purl
+ *   from `parse` can be passed as it is.
  * @returns {boolean}
  * @throws {Error} PurlError with code `E_PATTERNS_NOT_COMPILED` or `E_INVALID_IDENTIFIER`.
  */

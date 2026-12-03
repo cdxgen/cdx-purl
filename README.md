@@ -100,7 +100,7 @@ A pattern without `*` is a prefix: `acme-` matches `acme-billing`. A pattern wit
 
 Case is always ignored. Some types ignore more: for example, `-`, `_` and `.` are the same in PyPI names, and `-` and `_` are the same in Cargo names. For hackage a separator at the end of a pattern does not keep longer names out: `acme-` also matches `acmecorp`. For npm, an untyped pattern without a leading `@` is also compared with the scope: `acme` matches `@acme/billing`.
 
-The optional `registry` is only used for `docker` and `oci`. It is either the registry or the whole repository, as in the `repository_url` of an `oci` purl.
+The optional `registry` is only used for `docker` and `oci`. It is either the registry or the whole repository, as in the `repository_url` of an `oci` purl. When `registry` is empty or not set, the `repository_url` qualifier of the identifier is used instead. A purl from `parse` can be passed as it is.
 
 To find a word inside a package name, use a typed pattern such as `pkg:npm/*acme*`. An untyped pattern that starts with `*` also applies to Go. `toGoPrivateGlobs` turns it into `*`, which makes every Go module private.
 
