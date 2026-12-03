@@ -224,6 +224,7 @@ test("errors do not show the text of a pattern", () => {
     "pkg:secret/x",
     "pkg:npm/secret@1.0",
     "secret?",
+    "secret//x",
     "pkg:npm/secret%zz",
     "pkg:golang/secret!1",
     "pkg:pypi/[secret]"

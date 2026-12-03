@@ -51,6 +51,7 @@
                     "E_PATTERN_UNKNOWN_TYPE",
                     "E_PATTERN_MISSING_NAME",
                     "E_PATTERN_EXTRA_PARTS",
+                    "E_PATTERN_DOUBLE_SLASH",
                     "E_PATTERN_BAD_ESCAPE"
                   ]
                 }

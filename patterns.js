@@ -16,6 +16,7 @@ const PROBLEM_ADVICE = {
   E_PATTERN_UNKNOWN_TYPE: "has no purl type known to cdx-purl after pkg:, use a known type or remove pkg: and the type",
   E_PATTERN_MISSING_NAME: "has only a type, add a name or write * after the type and a slash for the whole type",
   E_PATTERN_EXTRA_PARTS: "has more than a namespace and a name, remove the version, qualifiers, subpath or ?",
+  E_PATTERN_DOUBLE_SLASH: "has two slashes in a row, write one slash or leave out the scheme of a URL such as https://",
   E_PATTERN_BAD_ESCAPE: "has an incomplete or invalid escape, correct it"
 };
 
@@ -122,6 +123,9 @@ function readTypedPattern(pattern) {
   if (hasExtraParts(type, text)) {
     return { problem: "E_PATTERN_EXTRA_PARTS" };
   }
+  if (text.includes("//")) {
+    return { problem: "E_PATTERN_DOUBLE_SLASH" };
+  }
 
   const written = text.split("*");
   const decoded = written.map(decodeEscapes);
@@ -147,6 +151,9 @@ function readPattern(pattern) {
   }
   if (hasExtraParts(OTHER_TYPES, pattern)) {
     return { problem: "E_PATTERN_EXTRA_PARTS" };
+  }
+  if (pattern.includes("//")) {
+    return { problem: "E_PATTERN_DOUBLE_SLASH" };
   }
   return { type: OTHER_TYPES, parts: pattern.split("*") };
 }
