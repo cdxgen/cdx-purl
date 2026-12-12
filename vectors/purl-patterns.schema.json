@@ -88,7 +88,7 @@
       }
     },
     "goPrivateGlobs": {
-      "description": "The GOPRIVATE globs for the patterns, in order.",
+      "description": "The GOPRIVATE globs, those of typed golang patterns first and then those of untyped patterns, each in the order of the patterns and each glob once.",
       "type": "array",
       "minItems": 1,
       "items": {

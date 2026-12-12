@@ -59,6 +59,7 @@
     {"description": "pypi: what follows a [ is left out up to the next *", "patterns": ["pkg:pypi/acme-[abc]-core*"], "identifier": {"type": "pypi", "name": "acme-zzz"}, "matches": true},
     {"description": "pypi: one separator can stand on both sides of *", "patterns": ["pkg:pypi/acme-*-core"], "identifier": {"type": "pypi", "name": "acme--core"}, "matches": true},
     {"description": "pypi: one separator can stand on both sides of two * in a row", "patterns": ["pkg:pypi/acme-**-core"], "identifier": {"type": "pypi", "name": "acme--core"}, "matches": true},
+    {"description": "pypi: one separator can stand on both sides of * also when * matches characters", "patterns": ["pkg:pypi/acme-*-core"], "identifier": {"type": "pypi", "name": "acme-xcore"}, "matches": true},
     {"description": "pypi: an untyped pattern folds the same way", "patterns": ["Acme.Billing"], "identifier": {"type": "pypi", "name": "acme_billing"}, "matches": true},
     {"description": "pypi: extras alone match nothing", "patterns": ["[cli]"], "identifier": {"type": "pypi", "name": "django"}, "matches": false},
     {"description": "maven: a group", "patterns": ["pkg:maven/com.acme"], "identifier": {"type": "maven", "namespace": "com.acme.billing", "name": "core"}, "matches": true},
@@ -138,7 +139,8 @@
     {"description": "oci: a repository without a registry is on Docker Hub", "patterns": ["pkg:oci/docker.io/acme/"], "identifier": {"type": "oci", "name": "billing", "registry": "acme/billing"}, "matches": true},
     {"description": "oci: no registry", "patterns": ["pkg:oci/team/"], "identifier": {"type": "oci", "name": "billing"}, "matches": false},
     {"description": "oci: the repository in the repository_url qualifier", "patterns": ["pkg:oci/registry.acme.example/"], "identifier": {"type": "oci", "name": "billing", "qualifiers": {"repository_url": "registry.acme.example/team/billing"}}, "matches": true},
-    {"description": "oci: with a repository_url qualifier the image is not taken to be on Docker Hub", "patterns": ["pkg:oci/docker.io/library/"], "identifier": {"type": "oci", "name": "billing", "qualifiers": {"repository_url": "registry.acme.example/team/billing"}}, "matches": false},
+    {"description": "oci: docker.io is not the registry when the repository_url qualifier names another one", "patterns": ["pkg:oci/docker.io/library/"], "identifier": {"type": "oci", "name": "billing", "qualifiers": {"repository_url": "registry.acme.example/team/billing"}}, "matches": false},
+    {"description": "oci: a repository_url qualifier without a registry is on Docker Hub", "patterns": ["pkg:oci/docker.io/acme/"], "identifier": {"type": "oci", "name": "billing", "qualifiers": {"repository_url": "acme/billing"}}, "matches": true},
     {"description": "oci: an empty registry leaves the repository_url qualifier in use", "patterns": ["pkg:oci/registry.acme.example/"], "identifier": {"type": "oci", "name": "billing", "registry": "", "qualifiers": {"repository_url": "registry.acme.example/team/billing"}}, "matches": true},
     {"description": "docker: the registry in the repository_url qualifier", "patterns": ["pkg:docker/gcr.io/customer/"], "identifier": {"type": "docker", "namespace": "customer", "name": "dockerimage", "qualifiers": {"repository_url": "gcr.io"}}, "matches": true},
     {"description": "docker: registry is used before the repository_url qualifier", "patterns": ["pkg:docker/gcr.io/team/"], "identifier": {"type": "docker", "namespace": "team", "name": "billing", "registry": "ghcr.io", "qualifiers": {"repository_url": "gcr.io"}}, "matches": false},
@@ -190,6 +192,7 @@
     {"description": "an untyped pattern", "patterns": ["acme-"], "globs": ["acme-*"]},
     {"description": "patterns for other types", "patterns": ["pkg:npm/@acme/", "pkg:maven/com.acme"], "globs": []},
     {"description": "characters that no module path has", "patterns": ["@acme/", "com.acme:core", "acme tool"], "globs": []},
-    {"description": "the same glob once, in the order of the patterns", "patterns": ["pkg:golang/b.example/", "a.example/", "b.example/"], "globs": ["b.example", "a.example"]}
+    {"description": "the same glob once", "patterns": ["pkg:golang/b.example/", "a.example/", "b.example/"], "globs": ["b.example", "a.example"]},
+    {"description": "the globs of typed golang patterns come before those of untyped patterns", "patterns": ["a.example/", "pkg:golang/b.example/"], "globs": ["b.example", "a.example"]}
   ]
 }
