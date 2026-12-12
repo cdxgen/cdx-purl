@@ -54,12 +54,13 @@ test("generated type rules include all specification types and qualifier keys", 
   assert.deepEqual(TYPE_RULES_SOURCE.pub?.name?.normalizationOps || [], ["replace_non_alnum_with_underscore"]);
 });
 
-test("runtime works with only index.js and generated/type-rules.js", async () => {
+test("runtime works with only index.js, patterns.js and generated/type-rules.js", async () => {
   const tempRoot = mkdtempSync(path.join(os.tmpdir(), "cdx-purl-self-contained-"));
 
   try {
     mkdirSync(path.join(tempRoot, "generated"), { recursive: true });
     cpSync(path.join(ROOT, "index.js"), path.join(tempRoot, "index.js"));
+    cpSync(path.join(ROOT, "patterns.js"), path.join(tempRoot, "patterns.js"));
     cpSync(path.join(ROOT, "generated", "type-rules.js"), path.join(tempRoot, "generated", "type-rules.js"));
 
     const moduleUrl = pathToFileURL(path.join(tempRoot, "index.js")).href;

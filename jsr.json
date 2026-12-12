@@ -5,7 +5,10 @@
   "exports": "./index.js",
   "include": [
     "index.js",
+    "patterns.js",
     "generated/type-rules.js",
+    "vectors/purl-patterns.json",
+    "vectors/purl-patterns.schema.json",
     "README.md",
     "LICENSE"
   ],

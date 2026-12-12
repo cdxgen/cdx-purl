@@ -20,6 +20,7 @@ Guidance for AI/code agents working in `cdx-purl`.
   - `roundTrip`
   - `Purl`, `PurlBuilder`
   - generated type registries: `TypedPurlBuilders`, `TypedPurls`
+- Package name patterns: `patterns.js`, exported from `index.js`. The test vectors in `vectors/purl-patterns.json` are meant for ports in other languages too, so a change in matching needs a change there.
 - Definition-driven type rules are generated from `specification/types` into `generated/type-rules.js` and imported by runtime.
 - Strict ABNF mismatch ledger: `specification/tests/STRICT_ABNF_MISMATCHES.md`.
 
